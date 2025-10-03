@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Feedback & Rating System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    h2 { text-align: center; }
+    label { display: block; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    .stars {
+      display: flex;
+      gap: 5px;
+      font-size: 25px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    .star {
+      color: #ccc;
+    }
+    .star.hover,
+    .star.selected {
+      color: gold;
+    }
+    .charCount {
+      font-size: 12px;
+      color: gray;
+    }
+    button {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      padding: 10px 15px;
+      margin-top: 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .feedback-list {
+      margin-top: 20px;
+    }
+    .feedback-card {
+      background: #f9f9f9;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      position: relative;
+    }
+    .delete-btn {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      background: red;
+      color: white;
+      border: none;
+      padding: 5px 8px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>📌 Student Feedback & Rating System</h2>
+    <form id="feedbackForm">
+      <label>Name: <input type="text" id="name" required></label>
+      <label>Email: <input type="email" id="email" required></label>
+      <label>Course:
+        <select id="course" required>
+          <option value="">Select Course</option>
+          <option>Web Development</option>
+          <option>Data Science</option>
+          <option>Machine Learning</option>
+          <option>Cyber Security</option>
+        </select>
+      </label>
+
+      <!-- Star Rating -->
+      <label>Rating:</label>
+      <div class="stars" id="stars">
+        <span class="star" data-value="1">&#9733;</span>
+        <span class="star" data-value="2">&#9733;</span>
+        <span class="star" data-value="3">&#9733;</span>
+        <span class="star" data-value="4">&#9733;</span>
+        <span class="star" data-value="5">&#9733;</span>
+      </div>
+
+      <!-- Comments -->
+      <label>Comments:</label>
+      <textarea id="comments" rows="4" required></textarea>
+      <div class="charCount" id="charCount">0 / 200</div>
+
+      <button type="submit">Submit Feedback</button>
+    </form>
+
+    <!-- Feedback List -->
+    <div class="feedback-list" id="feedbackList"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("feedbackForm");
+    const stars = document.querySelectorAll(".star");
+    const charCount = document.getElementById("charCount");
+    const comments = document.getElementById("comments");
+    const emailInput = document.getElementById("email");
+    const feedbackList = document.getElementById("feedbackList");
+
+    let selectedRating = 0;
+
+    // Load saved feedbacks
+    function loadFeedback() {
+      feedbackList.innerHTML = "";
+      const feedbacks = JSON.parse(localStorage.getItem("feedbacks")) || [];
+      feedbacks.forEach((fb, index) => {
+        const card = document.createElement("div");
+        card.className = "feedback-card";
+        card.innerHTML = `
+          <strong>${fb.name}</strong> (${fb.email})<br>
+          <em>${fb.course}</em><br>
+          ⭐ Rating: ${fb.rating}<br>
+          <p>${fb.comments}</p>
+          <button class="delete-btn" data-index="${index}">Delete</button>
+        `;
+        feedbackList.appendChild(card);
+      });
+    }
+
+    // Star rating events
+    stars.forEach(star => {
+      star.addEventListener("mouseover", () => {
+        resetStars();
+        const value = star.dataset.value;
+        highlightStars(value);
+      });
+      star.addEventListener("click", () => {
+        selectedRating = star.dataset.value;
+        resetStars();
+        highlightStars(selectedRating);
+      });
+      star.addEventListener("mouseout", () => {
+        resetStars();
+        if (selectedRating > 0) highlightStars(selectedRating);
+      });
+    });
+
+    function resetStars() {
+      stars.forEach(s => s.classList.remove("hover", "selected"));
+    }
+    function highlightStars(limit) {
+      stars.forEach(s => {
+        if (s.dataset.value <= limit) {
+          s.classList.add("hover");
+        }
+      });
+    }
+
+    // Character count in comments
+    comments.addEventListener("keyup", () => {
+      charCount.textContent = `${comments.value.length} / 200`;
+    });
+
+    // Email validation on blur
+    emailInput.addEventListener("blur", () => {
+      const emailRegex = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+      if (!emailRegex.test(emailInput.value)) {
+        alert("Invalid email format!");
+        emailInput.focus();
+      }
+    });
+
+    // Form submit
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const email = emailInput.value.trim();
+      const course = document.getElementById("course").value;
+      const commentText = comments.value.trim();
+
+      if (!name || !email || !course || selectedRating == 0 || commentText.length < 20) {
+        alert("Please fill all fields correctly (comment min 20 chars).");
+        return;
+      }
+
+      const newFeedback = { name, email, course, rating: selectedRating, comments: commentText };
+
+      let feedbacks = JSON.parse(localStorage.getItem("feedbacks")) || [];
+      feedbacks.push(newFeedback);
+      localStorage.setItem("feedbacks", JSON.stringify(feedbacks));
+
+      form.reset();
+      charCount.textContent = "0 / 200";
+      selectedRating = 0;
+      resetStars();
+      loadFeedback();
+    });
+
+    // Delete feedback (event delegation)
+    feedbackList.addEventListener("click", (e) => {
+      if (e.target.classList.contains("delete-btn")) {
+        const index = e.target.dataset.index;
+        let feedbacks = JSON.parse(localStorage.getItem("feedbacks")) || [];
+        feedbacks.splice(index, 1);
+        localStorage.setItem("feedbacks", JSON.stringify(feedbacks));
+        loadFeedback();
+      }
+    });
+
+    // Initial load
+    loadFeedback();
+  </script>
+</body>
+</html>
